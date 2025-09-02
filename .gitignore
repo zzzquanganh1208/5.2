@@ -1,0 +1,12 @@
+# Visual Studio / C# ignores
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.pdb
+*.cache
+*.log
+*.exe
+*.dll
+
