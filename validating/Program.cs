@@ -1,4 +1,5 @@
-﻿using System.Security.Principal;
+﻿using System.Reflection.Metadata.Ecma335;
+using System.Security.Principal;
 
 namespace validating
 {
@@ -6,7 +7,8 @@ namespace validating
     {
         public enum MenuOption
         {
-            Withdraw =1,
+            AddAccount=1,
+            Withdraw ,
             Deposit,
             Transfer,
             Print,
@@ -19,17 +21,18 @@ namespace validating
             do
             {
                 Console.WriteLine("-----------------");
-                Console.WriteLine("1. Withdraw");
-                Console.WriteLine("2. Deposit");
-                Console.WriteLine("3. Transfer");
-                Console.WriteLine("4. Print");
-                Console.WriteLine("5. Quit");
-                Console.Write("Choose an option (1-5): ");
+                Console.WriteLine("1. Add new account");
+                Console.WriteLine("2. Withdraw");
+                Console.WriteLine("3. Deposit");
+                Console.WriteLine("4. Transfer");
+                Console.WriteLine("5. Print");
+                Console.WriteLine("6. Quit");
+                Console.Write("Choose an option (1-6): ");
 
                 string input = Console.ReadLine();
                 bool valid = int.TryParse(input, out choice);
 
-                if (valid && choice >= 1 && choice <= 5)
+                if (valid && choice >= 1 && choice <= 6)
                 {
                     break;
                 }
@@ -39,75 +42,89 @@ namespace validating
             return (MenuOption)choice;
         }
 
-        //Deposit
-        public static void DoDeposit(Account account)
+        //Add new account
+        public static void DoAddNewAcc(Bank bank)
         {
-            Console.WriteLine("Your option: 2. Deposit");
+            Console.WriteLine("Your option: 1. Add new account");
+            Console.Write("Enter your account's name: ");
+            string name=Console.ReadLine();
+            Console.Write("Enter balance: ");
+            if(Decimal.TryParse(Console.ReadLine(), out decimal result))
+            {
+                bank.AddAccount(new Account(name, result));
+            }
+            else Console.WriteLine("Invalid input!\nPlease enter a number!");
+        }
+
+        //Deposit
+        public static void DoDeposit(Bank bank)
+        {
+            Console.WriteLine("Your option: 3. Deposit");
+            Console.WriteLine("-----Deposit-----");
+
+            //Stop if the account does not exist
+            Account account = FindAccount(bank);
+            if (account == null) return;
+
             Console.Write("Please enter the deposit amount: ");
             if (Decimal.TryParse(Console.ReadLine(), out decimal amount))
             {
                 DepositTransaction deposit = new DepositTransaction(account, amount);
-                deposit.Execute();
-                deposit.Print();
-                Console.WriteLine("Enter 'rollback' if you regret or any buttons to reject: ");
-                if (Console.ReadLine() == "rollback")
-                {
-                    deposit.Rollback();
-                    deposit.Print();
-                }
-
+                bank.ExecuteTransaction(deposit);
             }
             else Console.WriteLine("Invalid input!\nPlease enter a number!");
         }
 
         //Print
-        public static void DoPrint(Account account,Account account2)
+        public static void DoPrint(Bank bank)
         {
-            Console.WriteLine("Your option: 4. Print");
-            Console.WriteLine("\n[Name: " + account.Name + "]");
+            Console.WriteLine("Your option: 5. Print");
+            Console.WriteLine("-----Print-----");
+
+            //Stop if can not find the account
+            Account account= FindAccount(bank);
+            if (account == null) return;
+
             account.Print();
-            Console.WriteLine("\n[Name: " + account2.Name + "]");
-            account2.Print();
         }
 
         //Withdraw
-        public static void DoWithdraw(Account account)
+        public static void DoWithdraw(Bank bank)
         {
-            Console.WriteLine("Your option: 1. Withdraw");
-            Console.Write("Please enter the withdraw amount: ");
+            Console.WriteLine("Your option: 2. Withdraw");
+            Console.WriteLine("-----Withdraw-----");
+
+            //Stop if the account does not exist
+            Account account = FindAccount(bank);
+            if (account == null) return;
+
+            Console.Write("Please enter the deposit amount: ");
             if (Decimal.TryParse(Console.ReadLine(), out decimal amount))
             {
-                WithdrawTransaction withdraw = new WithdrawTransaction(account,amount);
-                withdraw.Execute();
-                withdraw.Print();
-                Console.WriteLine("Enter 'rollback' if you regret or any buttons to reject: ");
-                if (Console.ReadLine() == "rollback")
-                {
-                    withdraw.Rollback();
-                    withdraw.Print();
-                }
-
+                WithdrawTransaction withdraw = new WithdrawTransaction(account, amount);
+                bank.ExecuteTransaction(withdraw);
             }
             else Console.WriteLine("Invalid input!\nPlease enter a number!");
         }
 
         //Transfer 
-        public static void DoTransfer(Account account1, Account account2)
+        public static void DoTransfer(Bank bank)
         {
-            Console.WriteLine("Your option: 3. Transfer");
+            Console.WriteLine("Your option: 4. Transfer");
+            Console.WriteLine("-----Transfer-----");
+
+            Console.WriteLine("Transfer from:");
+            Account account1 = FindAccount(bank);
+            if (account1 == null) return;
+
+            Account account2 = FindAccount(bank);
+            if (account2 == null) return;
+
             Console.Write("Please enter the amount: ");
             if (Decimal.TryParse(Console.ReadLine(), out decimal amount))
             {
                 TransferTransaction transfer = new TransferTransaction(account1,account2, amount);
-                transfer.Execute();
-                transfer.Print();
-                Console.WriteLine("Enter 'rollback' if you regret or click 'enter' to reject: ");
-                if (Console.ReadLine() == "rollback")
-                {
-                    transfer.Rollback();
-                    transfer.Print();
-                }
-
+                bank.ExecuteTransaction(transfer);
             }
             else Console.WriteLine("Invalid input!\nPlease enter a number!");
         }
@@ -115,29 +132,52 @@ namespace validating
         //Quit
         public static bool DoQuit()
         {
-            Console.WriteLine("Your option: 5. Quit"); 
+            Console.WriteLine("Your option: 6. Quit"); 
             Console.WriteLine("Bye");
             return true;
+        }
+
+        //Find account
+        private static Account FindAccount(Bank bank)
+        {
+            Console.Write("Enter an account's name: ");
+            string name=Console.ReadLine();
+            Account test = bank.GetAccount(name);
+
+            if (test == null) 
+                Console.WriteLine("This account does not exist in the bank");
+
+            return test;
         }
         static void Main(string[] args)
         {
             bool loop=false;
+            Bank bank = new Bank();
             Account account = new Account("Quang Anh Nguyen");
-            Account account2 = new Account("Peter");
+            bank.AddAccount(account);
             while (!loop)
             {
                 try
                 {
                     switch (ReadUserIput())
                     {
-                        case MenuOption.Deposit: DoDeposit(account); break;
-                        case MenuOption.Withdraw: DoWithdraw(account); break;
-                        case MenuOption.Transfer: DoTransfer(account, account2); break;
-                        case MenuOption.Print: DoPrint(account, account2); break;
+                        case MenuOption.AddAccount: DoAddNewAcc(bank); break;
+                        case MenuOption.Deposit: DoDeposit(bank); break;
+                        case MenuOption.Withdraw: DoWithdraw(bank); break;
+                        case MenuOption.Transfer: DoTransfer(bank); break;
+                        case MenuOption.Print: DoPrint(bank); break;
                         case MenuOption.Quit: loop = DoQuit(); break;
                     }
-                } catch (Exception e) { Console.WriteLine(e); }
-                finally { Console.WriteLine(); }
+                } 
+                catch (Exception e) 
+                { 
+                    Console.WriteLine(e); 
+                }
+                finally 
+                { 
+                    Console.ReadKey();
+                    Console.Clear();
+                }
                
             }
         }

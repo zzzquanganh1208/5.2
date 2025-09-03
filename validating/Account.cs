@@ -16,7 +16,12 @@ namespace validating
         {
             this.name = Name;
             this.balance = 0;
+        }
 
+        public Account(string name , decimal balance)
+        {
+            this.name = name;
+            this.balance = balance;
         }
 
         public decimal Balance
